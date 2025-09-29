@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DANIK PC Builder</title>
+<link rel="icon" href="https://img.icons8.com/?size=100&id=60719&format=png&color=000000">
+
+<!-- Montserrat font -->
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:#000;
+    --fg:#fff;
+    --accent:#39FF14;
+    --muted:rgba(255,255,255,0.07);
+    --radius:16px;
+    --transition:400ms cubic-bezier(.2,.9,.2,1);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Montserrat',sans-serif; background:var(--bg); color:var(--fg); overflow-x:hidden; text-transform:uppercase; letter-spacing:1px;}
+  .wrap{min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:40px 20px; gap:30px; position:relative;}
+  .grain{pointer-events:none; position:fixed; inset:0; background-image:radial-gradient(var(--muted) 1px,transparent 1px); background-size:6px 6px; opacity:0.45; mix-blend-mode:overlay; z-index:0;}
+  h1{text-align:center; font-size:clamp(36px,8vw,90px); color:var(--accent); text-shadow:0 0 10px rgba(57,255,20,0.3);}
+  .subtitle{text-align:center; max-width:700px; opacity:0.8; color:var(--accent); font-weight:700;}
+  .builder{display:grid; grid-template-columns:1fr 1fr; gap:30px; width:100%; max-width:1200px; margin-top:20px;}
+  .catalogue{display:flex; flex-direction:column; gap:20px;}
+  .category{margin-bottom:20px;}
+  .category h2{color:var(--accent); margin-bottom:10px;}
+  .options{display:flex; flex-wrap:wrap; gap:15px;}
+  .pc-card{background:rgba(255,255,255,0.05); border:2px solid var(--accent); border-radius:var(--radius); padding:10px; width:200px; text-align:center; cursor:pointer; transition:transform 0.4s, box-shadow 0.4s; opacity:0; transform:translateY(20px);}
+  .pc-card.visible{opacity:1; transform:translateY(0);}
+  .pc-card:hover{transform:scale(1.05); box-shadow:0 20px 40px rgba(57,255,20,0.2);}
+  .pc-card img{width:100%; border-radius:var(--radius); height:120px; object-fit:contain;}
+  .pc-card p{margin:5px 0; font-size:14px; opacity:0.9;}
+  .selected{border:3px solid #FFD700;}
+  .summary{background:rgba(0,0,0,0.6); border:2px solid var(--accent); border-radius:var(--radius); padding:20px; text-align:center; color:var(--fg);}
+  .summary h3{margin:10px 0;}
+  .summary p{margin:5px 0; font-size:16px;}
+  .btn{padding:12px 20px; border:none; border-radius:999px; background:var(--accent); color:var(--bg); font-weight:900; cursor:pointer; transition:0.3s; margin-top:10px;}
+  .btn:hover{transform:scale(1.05); box-shadow:0 0 20px rgba(57,255,20,0.5);}
+  @media(max-width:900px){.builder{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="wrap">
+  <h1>DANIK PC BUILDER</h1>
+  <p class="subtitle">Select components, see the total price, and contact me directly via Telegram!</p>
+
+  <div class="builder">
+    <div class="catalogue" id="catalogue">
+      <!-- Categories and options added by JS -->
+    </div>
+
+    <div class="summary">
+      <h3>Selected Components:</h3>
+      <div id="summaryList">No components selected yet.</div>
+      <p>Total Price: $<span id="totalPrice">0</span></p>
+      <button class="btn" id="contactBtn">Copy & Contact via Telegram</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const telegramLink = 'https://t.me/custompccyprus';
+
+const components = {
+  CPU:[
+    {name:'AMD Ryzen 9 9950X3D', price:799, img:'https://bespokebuilds.ca/cdn/shop/files/47_d4283b78-d59b-42ff-9ee9-12d3c4e7d085.png?v=1750882619'},
+    {name:'Intel Core Ultra 9 285K', price:749, img:'https://static.vecteezy.com/system/resources/previews/054/720/484/non_2x/gaming-pc-on-white-background-on-transparent-background-png.png'}
+  ],
+  GPU:[
+    {name:'NVIDIA RTX 4090', price:1999, img:'https://png.pngtree.com/png-clipart/20230913/original/pngtree-vibrant-pc-case-showcase-png-image_11081161.png'},
+    {name:'AMD Radeon RX 7900 XTX', price:999, img:'https://static.vecteezy.com/system/resources/previews/042/169/792/non_2x/ai-generated-3d-rendering-of-a-gaming-pc-on-transparent-background-ai-generated-png.png'}
+  ],
+  RAM:[
+    {name:'Corsair Vengeance DDR5-6000', price:249, img:'https://static.vecteezy.com/system/resources/previews/048/412/788/non_2x/modern-gaming-pc-isolated-on-transparent-free-png.png'},
+    {name:'G.Skill Trident Z5 NEO', price:279, img:'https://png.pngtree.com/png-clipart/20250105/original/pngtree-high-performance-gaming-pc-with-rgb-png-image_20010714.png'}
+  ],
+  PSU:[
+    {name:'Corsair RM850x', price:149, img:'https://www.cyberpowerpc.com/images/cs/cpprism360v/sil_sitewide_400x400.png'},
+    {name:'Seasonic PRIME TX-1300', price:349, img:'https://static.vecteezy.com/system/resources/previews/042/169/792/non_2x/ai-generated-3d-rendering-of-a-gaming-pc-on-transparent-background-ai-generated-png.png'}
+  ],
+  Case:[
+    {name:'Corsair Frame 4500X', price:299, img:'https://png.pngtree.com/png-clipart/20230913/original/pngtree-vibrant-pc-case-showcase-png-image_11081161.png'},
+    {name:'Hyte Y70', price:399, img:'https://static.vecteezy.com/system/resources/previews/048/412/788/non_2x/modern-gaming-pc-isolated-on-transparent-free-png.png'}
+  ],
+  Cooler:[
+    {name:'Noctua NH-D15', price:99, img:'https://static.vecteezy.com/system/resources/previews/054/720/484/non_2x/gaming-pc-on-white-background-on-transparent-background-png.png'},
+    {name:'Lian Li Galahad II', price:89, img:'https://png.pngtree.com/png-clipart/20250105/original/pngtree-high-performance-gaming-pc-with-rgb-png-image_20010714.png'}
+  ]
+};
+
+const catalogue = document.getElementById('catalogue');
+const summaryList = document.getElementById('summaryList');
+const totalPriceEl = document.getElementById('totalPrice');
+let selected = {};
+
+function renderCatalogue(){
+  for(const category in components){
+    const catDiv = document.createElement('div');
+    catDiv.className='category';
+    const catTitle = document.createElement('h2');
+    catTitle.textContent = category;
+    catDiv.appendChild(catTitle);
+    const optionsDiv = document.createElement('div');
+    optionsDiv.className='options';
+    
+    components[category].forEach((item, idx)=>{
+      const card = document.createElement('div');
+      card.className='pc-card';
+      card.innerHTML=`<img src="${item.img}" alt="${item.name}"><p>${item.name}</p><p>$${item.price}</p>`;
+      card.addEventListener('click', ()=>{
+        // Deselect others
+        const siblings = optionsDiv.querySelectorAll('.pc-card');
+        siblings.forEach(sib=>sib.classList.remove('selected'));
+        card.classList.add('selected');
+        selected[category] = item;
+        updateSummary();
+      });
+      optionsDiv.appendChild(card);
+      // Animate entrance
+      setTimeout(()=>card.classList.add('visible'), idx*150);
+    });
+    
+    catDiv.appendChild(optionsDiv);
+    catalogue.appendChild(catDiv);
+  }
+}
+
+function updateSummary(){
+  let total=0;
+  let html='';
+  for(const cat in selected){
+    html+=`<p>${cat}: ${selected[cat].name} ($${selected[cat].price})</p>`;
+    total+=selected[cat].price;
+  }
+  summaryList.innerHTML=html || 'No components selected yet.';
+  totalPriceEl.textContent=total;
+}
+
+document.getElementById('contactBtn').addEventListener('click', ()=>{
+  let msg = 'Hello! I want to build this PC:\n';
+  for(const cat in selected){
+    msg+=`${cat}: ${selected[cat].name} ($${selected[cat].price})\n`;
+  }
+  msg+=`Total Price: $${totalPriceEl.textContent}`;
+  navigator.clipboard.writeText(msg).then(()=>{
+    alert('Info copied! Open Telegram to contact.');
+    window.open(telegramLink,'_blank');
+  });
+});
+
+renderCatalogue();
+</script>
+</body>
+</html>
